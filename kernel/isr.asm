@@ -34,12 +34,35 @@ write_gate:
     ret
 
 irq0:
+%ifdef TEST_RR
+    extern rr_interrupt, rr_worker
+    global rr_start
+    pushad
+    cld
+    inc dword [pit_ticks]
+    mov eax, esp
+    and esp, -16
+    sub esp, 12
+    push eax
+    call rr_interrupt
+    mov esp, eax
+    mov al, 0x20
+    out 0x20, al
+    popad
+    iretd
+
+rr_start:
+    call rr_worker
+    ud2
+%else
     push eax                    ; AL is the only general register we modify
     inc dword [pit_ticks]
     mov al, 0x20
     out 0x20, al                ; IRQ0 needs EOI only on the master
     pop eax
     iretd                       ; restores original EIP, CS and EFLAGS
+
+%endif
 
 %assign vector 0
 %rep 32

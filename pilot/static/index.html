@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPU Scheduling · Campus Lab Console</title>
+<link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<header><div class="bar"><strong><i aria-hidden="true">▦</i> Campus Lab Console</strong><span id="identity">Private pilot</span><button hidden id="logout" class="plain">Sign out</button></div></header>
+<main>
+<p class="kicker">Operating Systems &nbsp; / &nbsp; Lab 01</p>
+<h1>CPU Scheduling</h1>
+<p id="notice" role="alert"></p>
+<section id="login" hidden>
+<article><h2>Enter the lab</h2><p>Use the private access code your TA provided for this pilot.</p>
+<form id="access"><label for="code">Access code</label><div class="row"><input id="code" type="password" required maxlength="64" autocomplete="off"><button>Sign in</button></div></form></article>
+<aside><h3>Round robin</h3><p>Predict which task runs next. Then follow the timer interrupts in your own virtual machine and explain a switch.</p></aside>
+</section>
+<section id="workspace" hidden>
+<article>
+<div class="row"><h2 id="heading"></h2><span class="pill" id="badge"></span></div>
+<p id="detail"></p><button id="join">Open a lab</button>
+<div id="terminal" hidden>
+<div class="row warning" id="warning" hidden><span id="remaining"></span><button id="keep">Stay connected</button></div>
+<pre tabindex="0" aria-label="Guest serial console" id="output"></pre>
+<form id="command"><label id="prompt" for="line"></label><div class="row"><input id="line" maxlength="120" spellcheck="false" autocomplete="off" required><button id="send">Send</button></div></form>
+<div class="row" id="shortcuts"></div>
+</div>
+<button id="quit" class="plain">End session</button>
+<div id="roster"></div>
+</article>
+<div>
+<aside><h3>Course reservation</h3><p id="block"></p><b id="capacity"></b><p id="policy"></p></aside>
+<aside id="downloads"><h3>My exports</h3><div id="files"></div></aside>
+</div>
+</section>
+<footer>Local teaching pilot &nbsp; · &nbsp; Synthetic accounts only &nbsp; · &nbsp; Guest networking off</footer>
+</main></body></html>

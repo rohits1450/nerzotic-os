@@ -1,6 +1,20 @@
 # Nerzotic OS · Unfinished readme (not final)
 
-The periodic PIT slice of milestone 2 boots a 6,144-byte raw IDE disk image with an accompanying symbolic 32-bit kernel ELF. The kernel installs a 32-entry protected-mode IDT, reports the firmware map, allocates two 4 KiB physical pages, and prints their addresses and readbacks over COM1. After the allocator check it enables IRQ0 and prints four tick samples from foreground C. The verified target is a single QEMU i440FX CPU with SeaBIOS, 64 MiB of RAM and COM1. The project and image use no branding assets.
+The periodic PIT slice of milestone 2 boots a 6,144-byte raw IDE disk image with an accompanying symbolic 32-bit kernel ELF. The kernel installs a 32-entry protected-mode IDT, reports the firmware map, allocates two 4 KiB physical pages, and prints their addresses and readbacks over COM1. After the allocator check it enables IRQ0 and prints four tick samples from foreground C. The verified target is a single QEMU i440FX CPU with SeaBIOS, 64 MiB of RAM and COM1. The default PIT image uses no branding assets.
+
+## Private browser pilot
+
+See the [single-host operating guide](pilot/README.md) for the two-seat CPU Scheduling pilot, synthetic sign-in, timetable, queue, reset and recovery. The service binds to loopback. The pinned image comes from the existing serial lab. Student devices need only a browser.
+
+## Campus Lab Console
+
+Use `make console` for the guest framebuffer or `make lab` for text. See the
+[keyboard walkthrough and optional artwork](docs/console.md). Run
+`make test-console` for graphical keyboard and reset checks.
+
+## Offline CPU Scheduling lab
+
+Run `make lab` in a terminal. Type `open` to start. The [keyboard guide and COM1 protocol](docs/cpu-lab.md) cover predictions, trace inspection, answers, export and clean session teardown. The default host destination is `build/exports/`. Run `make test-lab` for the two-session check.
 
 ## Reproduce the build and tests
 
@@ -33,11 +47,11 @@ The guest halts after printing. Use `make test` for an unattended run that also 
 
 ## Recorded checks
 
-`make test` runs seven allocator test groups, three layout/ELF tests and eight QEMU boots. The native allocator tests cover exact exhaustion, low and unaligned ranges, unsorted duplicates and reservations, the 4 GiB boundary, maximal fragmentation, malformed inputs and repeated initialization. After each successful boot, QEMU checks both physical words independently of the guest serial output. The allocator API, reservation accounting and error behavior are in [the memory-layout documentation](docs/boot-abi.md#physical-page-allocator).
+`make test` runs seven allocator test groups, three layout/ELF tests, a round-robin fixture and twelve QEMU boots including two fresh lab sessions. The native allocator tests cover exact exhaustion, low and unaligned ranges, unsorted duplicates and reservations, the 4 GiB boundary, maximal fragmentation, malformed inputs and repeated initialization. After each successful boot, QEMU checks both physical words independently of the guest serial output. The allocator API, reservation accounting and error behavior are in [the memory-layout documentation](docs/boot-abi.md#physical-page-allocator).
 
 `tests/layout.py` checks the emitted sectors, BIOS signature, padding, header metadata, size limits and ELF. The kernel is ELF32/i386 EXEC, entry point 0x10000, with no interpreter, dynamic section, remaining relocations or undefined symbols. The linker receives only our assembly and C objects.
 
-`tests/boot.py` requires the entire serial stream to match and queries QEMU over a private pipe for the CPU state. Within ten seconds per run, the CPU must reach HLT with IF=DF=0 and CS:EIP inside the expected stage. A reboot, unexpected exit, extra output or timeout fails the test. The harness terminates each emulator. The timer smoke check requires four increasing foreground samples, reads the tick counter, verifies PIC masks, vector bases and EOI state, and checks the final halt address against the ELF. The sample values may vary. Raw captures are under `build/<case>.serial.log`, `build/<case>.registers.log` and, for timer boots, `build/<case>.pic.log`. See [the PIT setup and test contract](docs/boot-abi.md#periodic-pit-interrupt).
+`tests/boot.py` requires the entire serial stream to match and queries QEMU over a private pipe for the CPU state. Within ten seconds per run, the CPU must reach HLT with IF=DF=0 and CS:EIP inside the expected stage. A reboot, unexpected exit, extra output or timeout fails the test. The harness terminates each emulator. The timer smoke check requires four increasing foreground samples, compares all eight bytes of the live vector 0x20 gate with the expected selector, attributes and ELF `irq0` address, reads the tick counter, verifies PIC masks, vector bases and EOI state, and checks the final halt address against the ELF. The sample values may vary. Raw captures are under `build/<case>.serial.log`, `build/<case>.registers.log` and, for timer boots, `build/<case>.pic.log`. See [the PIT setup and test contract](docs/boot-abi.md#periodic-pit-interrupt).
 
 | Case | Guest COM1 lines, in order | Halt location CS:EIP |
 | --- | --- | --- |
@@ -60,7 +74,7 @@ For a paused VM use `make debug`, then open `gdb build/kernel.elf` and use `targ
 
 ## Source and environment
 
-The supplied workspace had the v5 PDF, its text instructions and two PNGs. Git reported no usable repository, so there is no commit ID. [The source manifest](docs/source.sha256) identifies the exact implementation and test inputs for this review. Its SHA-256 is `8fe9c39dae3aa52b92695e1829736767c63b1048d9a6443ae1de45b0156e5683`.
+The supplied workspace had the v5 PDF, its text instructions and two PNGs. Git reported no usable repository, so there is no commit ID. [The source manifest](docs/source.sha256) identifies the exact implementation and test inputs for this review. Its SHA-256 is `9fa80958c6da7916c09886fb28c64b503424f8a8d0988eef75d816182f778382`.
 
 | Supplied specification | SHA-256 |
 | --- | --- |
@@ -83,13 +97,6 @@ The selected firmware file `bios-256k.bin` had SHA-256 `b7dea28b1ab93d43f427232f
 
 Verification covers the recorded emulator, firmware and host toolchain. Physical machines, UEFI, other toolchain versions and initially disabled A20 remain unverified.
 
-## Branding inventory for later review
+The separate [cooperative demo](docs/cooperative.md) runs two trusted kernel tasks with interrupts disabled. Build it with `make build/coop.img` or run the bounded demo alongside the timer checks with `make test`.
 
-| Supplied file | Role awaiting approval |
-| --- | --- |
-| cit_chennai_logo.png (447 × 447) | Welcome screen logo |
-| college_building.png (641 × 477) | Sole candidate for the featured building photograph on Welcome or About |
-
-Placeholder for the later text-only profile: **[College name pending approval]**. The files remain outside the build. Additional approved photographs belong in the offline gallery with captions and credits. The lab workspace stays focused on the exercise, with a text-only fallback. Asset use, credits, official wording and any distribution restrictions await owner confirmation.
-
-This milestone 2 slice ends at the interrupt-disabled final halt after the PIT smoke check.
+The [round-robin demo](docs/round-robin.md) uses IRQ0 to preempt two CPU-bound kernel tasks. Build it with `make build/rr.img`. The test suite checks the live trace against QEMU hardware interrupts and runs a separate deterministic policy fixture.

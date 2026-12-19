@@ -1,4 +1,7 @@
 #include "pages.h"
+#ifdef TEST_RR
+#include "scheduler.h"
+#endif
 #include "pit.h"
 #include "exceptions.h"
 #include "serial.h"
@@ -12,7 +15,12 @@ static void serial_char(char ch)
         continue;
 }
 
-static void serial_write(const char *s)
+#ifdef TEST_LAB
+#include "lab.h"
+#else
+static
+#endif
+void serial_write(const char *s)
 {
     while (*s)
         serial_char(*s++);
@@ -39,6 +47,24 @@ static void serial_hex64(uint64_t value)
         value <<= 4;
     }
 }
+
+#ifdef TEST_COOP
+#include "coop.h"
+
+void coop_trace(unsigned id, const char *event, uintptr_t sp, unsigned value)
+{
+    serial_char('A' + id);
+    serial_char(' ');
+    serial_write(event);
+    if (sp) {
+        serial_write(" esp=");
+        serial_decimal(sp);
+        serial_write(" value=");
+        serial_decimal(value);
+    }
+    serial_write("\r\n");
+}
+#endif
 
 static void report_page(uint32_t address, uint32_t value)
 {
@@ -81,6 +107,29 @@ static bool check_physical_pages(const struct boot_info *info)
     serial_write("PAGE_ALLOC_OK\r\n");
     return true;
 }
+
+#ifdef TEST_RR
+void print_trace(unsigned count)
+{
+    static const char *const reasons[] = {"start", "continue", "expire", "solo", "finish"};
+    for (unsigned i = 0; i < count; ++i) {
+        const struct event *e = &trace[i];
+        serial_write("IRQ0 ");
+        serial_decimal(e->tick);
+        serial_char(' ');
+        serial_char("ABR"[e->from]);
+        serial_write("->");
+        serial_char("ABR"[e->to]);
+        serial_char(' ');
+        serial_write(reasons[e->why]);
+        serial_write(" work=");
+        serial_decimal(e->work);
+        serial_write(" pc=");
+        serial_hex64(e->pc);
+        serial_write("\r\n");
+    }
+}
+#endif
 
 void kernel_main(const struct boot_info *info)
 {
@@ -125,6 +174,16 @@ void kernel_main(const struct boot_info *info)
     if (!check_physical_pages(info))
         return;
 
+#ifdef TEST_LAB
+    lab_session();
+#elif defined(TEST_RR)
+    unsigned count = schedule_demo();
+    print_trace(count);
+    serial_write("RR_END\r\n");
+#elif defined(TEST_COOP)
+    coop_run();
+    serial_write("RUNNER_OK\r\n");
+#else
     pit_prepare();
     for (unsigned sample = 0; sample < 4; ++sample) {
         uint32_t tick = pit_wait_tick();
@@ -134,4 +193,5 @@ void kernel_main(const struct boot_info *info)
     }
     __asm__ volatile ("cli" ::: "memory");
     serial_write("PIT_OK\r\n");
+#endif
 }
