@@ -1,4 +1,4 @@
-# Nerzotic OS · Unfinished readem (not final)
+# Nerzotic OS · Unfinished readme (not final)
 
 The periodic PIT slice of milestone 2 boots a 6,144-byte raw IDE disk image with an accompanying symbolic 32-bit kernel ELF. The kernel installs a 32-entry protected-mode IDT, reports the firmware map, allocates two 4 KiB physical pages, and prints their addresses and readbacks over COM1. After the allocator check it enables IRQ0 and prints four tick samples from foreground C. The verified target is a single QEMU i440FX CPU with SeaBIOS, 64 MiB of RAM and COM1. The project and image use no branding assets.
 
